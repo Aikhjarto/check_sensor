@@ -4,7 +4,7 @@
 # Copyright (C) 2026 Thomas Wagner <wagner-thomas@gmx.at>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-VERSION=0.1
+VERSION=0.2
 
 export LC_ALL=C
 
@@ -311,6 +311,14 @@ PERF_WARN=$(perf_range "$PERF_WARN")
 PERF_CRIT=$(perf_range "$PERF_CRIT")
 PERF_UNIT=""
 [ "$UNIT" != "%RH" ] || PERF_UNIT="%"
+# min and max of the perfdata: the range of the value; for fans 0 and the speed the chip gives as max
+# (e.g. the nominal speed of dell_smm), so that graphs can show the speed in percent
+PERF_MIN=""
+PERF_MAX=""
+if [[ $FEATURE == fan* ]]; then
+    PERF_MIN=0
+    [ -z "$MAX" ] || PERF_MAX=$(number "$MAX")
+fi
 
-echo "SENSOR $TEXT - $LABEL on ${ADAPTER:-$CHIP} is $(number "$VALUE")$UNIT${REASON:+ ($REASON)}|$PERF_LABEL=$(number "$VALUE")$PERF_UNIT;$PERF_WARN;$PERF_CRIT;;"
+echo "SENSOR $TEXT - $LABEL on ${ADAPTER:-$CHIP} is $(number "$VALUE")$UNIT${REASON:+ ($REASON)}|$PERF_LABEL=$(number "$VALUE")$PERF_UNIT;$PERF_WARN;$PERF_CRIT;$PERF_MIN;$PERF_MAX"
 exit "$STATE"

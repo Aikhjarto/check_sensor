@@ -96,13 +96,13 @@ for FORMAT in new old; do
 	expect "voltage below min" 2 '^SENSOR CRITICAL - Vcore on ISA adapter is 0\.4V \(below min 0\.5V\)' \
 		"$F" "FAKE_SET=nct6775-isa-0290 in0 input 0.4" -- -s in0
 	expect "voltage at max" 0 '^SENSOR OK - Vcore on ISA adapter is 1\.744V' "$F" "FAKE_SET=nct6775-isa-0290 in0 input 1.744" -- -s Vcore
-	expect "fan above min" 0 '^SENSOR OK - fan1 on ISA adapter is 1205RPM\|nct6775-isa-0290-fan1=1205;;300:;;$' "$F" -- -s fan1
+	expect "fan above min" 0 '^SENSOR OK - fan1 on ISA adapter is 1205RPM\|nct6775-isa-0290-fan1=1205;;300:;0;$' "$F" -- -a nct6775-isa-0290 -s fan1
 	expect "fan below min" 2 '^SENSOR CRITICAL - fan1 on ISA adapter is 200RPM \(below min 300RPM\)' \
-		"$F" "FAKE_SET=nct6775-isa-0290 fan1 input 200" -- -s fan1
+		"$F" "FAKE_SET=nct6775-isa-0290 fan1 input 200" -- -a nct6775-isa-0290 -s fan1
 	expect "chip alarm" 1 '^SENSOR WARNING - fan1 on ISA adapter is 1205RPM \(alarm of the chip\)' \
-		"$F" "FAKE_SET=nct6775-isa-0290 fan1 alarm 1" -- -s fan1
+		"$F" "FAKE_SET=nct6775-isa-0290 fan1 alarm 1" -- -a nct6775-isa-0290 -s fan1
 	expect "sensor fault" 2 '^SENSOR CRITICAL - fan1 on ISA adapter is 1205RPM \(sensor fault\)' \
-		"$F" "FAKE_SET=nct6775-isa-0290 fan1 fault 1" -- -s fan1
+		"$F" "FAKE_SET=nct6775-isa-0290 fan1 fault 1" -- -a nct6775-isa-0290 -s fan1
 	expect "unreadable value" 3 '^SENSOR UNKNOWN - SYSTIN on nct6775-isa-0290 has no readable value$' \
 		"$F" "FAKE_SET=nct6775-isa-0290 temp7 input NaN" -- -s SYSTIN
 	expect "unreadable limit" 0 '^SENSOR OK - SYSTIN on ISA adapter is 35°C\|nct6775-isa-0290-temp7=35;;;;$' \
@@ -116,13 +116,19 @@ for FORMAT in new old; do
 	expect "levels override the chip" 0 '^SENSOR OK - Package id 0 on ISA adapter is 85°C\|' \
 		"$F" "FAKE_SET=coretemp-isa-0000 temp1 input 85" -- -s "Package id 0" -w 90 -c 95
 	expect "levels: only -c" 2 '^SENSOR CRITICAL - .*\(above 40°C\)\|coretemp-isa-0000-temp1=45;;40;;$' "$F" -- -s "Package id 0" -c 40
-	expect "low levels: fan OK" 0 '^SENSOR OK - .*\|nct6775-isa-0290-fan1=1205;800:;500:;;$' "$F" -- -s fan1 -w 800 -c 500
+	expect "low levels: fan OK" 0 '^SENSOR OK - .*\|nct6775-isa-0290-fan1=1205;800:;500:;0;$' "$F" -- -a nct6775-isa-0290 -s fan1 -w 800 -c 500
 	expect "low levels: fan below -w" 1 '^SENSOR WARNING - fan1 on ISA adapter is 600RPM \(below 800RPM\)' \
-		"$F" "FAKE_SET=nct6775-isa-0290 fan1 input 600" -- -s fan1 -w 800 -c 500
+		"$F" "FAKE_SET=nct6775-isa-0290 fan1 input 600" -- -a nct6775-isa-0290 -s fan1 -w 800 -c 500
 	expect "low levels: fan below -c" 2 '^SENSOR CRITICAL - fan1 on ISA adapter is 0RPM \(below 500RPM\)' \
-		"$F" "FAKE_SET=nct6775-isa-0290 fan1 input 0" -- -s fan1 -w 800 -c 500
+		"$F" "FAKE_SET=nct6775-isa-0290 fan1 input 0" -- -a nct6775-isa-0290 -s fan1 -w 800 -c 500
 	expect "fault with levels" 2 '^SENSOR CRITICAL - .*\(sensor fault\)' \
-		"$F" "FAKE_SET=nct6775-isa-0290 fan1 fault 1" -- -s fan1 -w 800 -c 500
+		"$F" "FAKE_SET=nct6775-isa-0290 fan1 fault 1" -- -a nct6775-isa-0290 -s fan1 -w 800 -c 500
+
+	expect "fan max in perfdata" 0 '^SENSOR OK - Processor Fan on ISA adapter is 1022RPM\|dell_smm-isa-00de-fan1=1022;;0:5755;0;5755$' \
+		"$F" -- -a dell_smm-isa-00de -s fan1
+	expect "fan max in perfdata with levels" 0 '^SENSOR OK - .*\|dell_smm-isa-00de-fan1=1022;800:;500:;0;5755$' \
+		"$F" -- -a dell_smm-isa-00de -s "Processor Fan" -w 800 -c 500
+	expect "no min/max for temperatures" 0 '\|coretemp-isa-0000-temp2=43;80;100;;$' "$F" -- -s temp2
 
 	expect "unknown sensor" 3 '^SENSOR UNKNOWN - no sensor temp9; -l lists the sensors$' "$F" -- -s temp9
 	expect "unknown sensor on a chip" 3 '^SENSOR UNKNOWN - no sensor Vcore on coretemp-isa-0000; -l lists the sensors$' "$F" -- -a coretemp-isa-0000 -s Vcore
@@ -137,7 +143,8 @@ for FORMAT in new old; do
 		nct6775-isa-0290 in0 Vcore 1.104V "min 0.5 max 1.744" \
 		nct6775-isa-0290 fan1 fan1 1205RPM "min 300" \
 		nct6775-isa-0290 temp7 SYSTIN 35°C "max 80" \
-		acpitz-acpi-0 temp1 temp1 27.8°C "crit 105")
+		acpitz-acpi-0 temp1 temp1 27.8°C "crit 105" \
+		dell_smm-isa-00de fan1 "Processor Fan" 1022RPM "min 0 max 5755")
 	if [ $rc -eq 0 ] && [ "$out" == "$expected" ]; then
 		echo "ok   list"
 	else
@@ -157,7 +164,7 @@ expect "bad timeout" 3 "^SENSOR UNKNOWN - the timeout must be a positive number 
 expect "missing option argument" 3 '^SENSOR UNKNOWN - option -s needs an argument$' -- -s
 expect "unknown option" 3 '^SENSOR UNKNOWN - unknown option -x$' -- -x
 expect "extra argument" 3 '^SENSOR UNKNOWN - unexpected argument foo$' -- -s temp2 foo
-expect "version" 3 '^check_sensor 0\.1$' -- -V
+expect "version" 3 '^check_sensor 0\.2$' -- -V
 
 TESTS=$((TESTS + 1))
 if "$CHECK" -h | grep -q '^Usage: check_sensor'; then echo "ok   help"; else FAILURES=$((FAILURES + 1)); echo "FAIL help"; fi

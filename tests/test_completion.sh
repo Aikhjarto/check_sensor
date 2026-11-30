@@ -46,7 +46,7 @@ if bash -n "$COMPLETION"; then echo "ok   syntax"; else FAILURES=$((FAILURES + 1
 HELP_OPTIONS=$("$CHECK" -h | sed -n 's/^\(-[[:alnum:]]\) .*/\1/p' | sort)
 expect "-h lists options" 9 "$(wc -l <<< "$HELP_OPTIONS")"
 expect "exactly the options of -h" "$HELP_OPTIONS" "$(complete_words "")"
-expect "chips" "$(printf '%s\n' acpitz-acpi-0 coretemp-isa-0000 nct6775-isa-0290)" "$(complete_words -a "")"
+expect "chips" "$(printf '%s\n' acpitz-acpi-0 coretemp-isa-0000 dell_smm-isa-00de nct6775-isa-0290)" "$(complete_words -a "")"
 expect "chip prefix" "nct6775-isa-0290" "$(complete_words -a n)"
 expect "sensors of all chips" "$(printf '%s\n' fan1 in0 temp1 temp2 temp7)" "$(complete_words -s "")"
 expect "sensors of the chip given with -a" "$(printf '%s\n' temp1 temp2)" "$(complete_words -a coretemp-isa-0000 -s "")"

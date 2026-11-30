@@ -49,6 +49,15 @@ The value goes into the performance data as `CHIP-SENSOR`, with the levels as
 ranges (`300:` for a lower limit). Units other than `%` are left out there, as
 Nagios knows only `s`, `%`, `B` and `c`; the text shows the unit.
 
+For fans, the min and max fields of the performance data are 0 and the `max`
+the chip reports, if any (e.g. the nominal speed from `dell_smm`), also when
+`-w` and `-c` are given. A graph can then show the speed in percent of the
+maximum, e.g. in InfluxDB `mean("value") / mean("max") * 100`:
+
+```
+SENSOR OK - Processor Fan on ISA adapter is 993RPM|dell_smm-isa-00de-fan1=993;;0:5755;0;5755
+```
+
 ## lm-sensors versions
 
 lm-sensors 3.6.2 and later print `sensors -J`, a JSON format with the name,
